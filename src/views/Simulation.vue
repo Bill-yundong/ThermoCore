@@ -47,11 +47,14 @@
           </div>
         </div>
         <div class="action-buttons">
+          <div v-if="saveMessage" class="save-message" :class="messageType">
+            {{ saveMessage }}
+          </div>
           <button class="btn primary" @click="startSimulation" :disabled="isSimulating">
             {{ isSimulating ? '模拟中...' : '开始模拟' }}
           </button>
-          <button class="btn secondary" @click="saveParameters">
-            保存参数
+          <button class="btn secondary" @click="saveParameters" :disabled="isSimulating || isSaving">
+            {{ isSaving ? '保存中...' : '保存参数' }}
           </button>
         </div>
       </aside>
@@ -119,6 +122,9 @@ const isSimulating = ref(false)
 const simulationProgress = ref(0)
 const currentStep = ref(0)
 const totalSteps = ref(0)
+const isSaving = ref(false)
+const saveMessage = ref('')
+const messageType = ref<'success' | 'error' | ''>('')
 
 const simulationStore = useSimulationStore()
 
@@ -126,6 +132,15 @@ const temperatureField = computed(() => simulationStore.temperatureField)
 const stressField = computed(() => simulationStore.stressField)
 const maxTemperature = computed(() => simulationStore.maxTemperature)
 const maxStress = computed(() => simulationStore.maxStress)
+
+const showMessage = (message: string, type: 'success' | 'error') => {
+  saveMessage.value = message
+  messageType.value = type
+  setTimeout(() => {
+    saveMessage.value = ''
+    messageType.value = ''
+  }, 3000)
+}
 
 const startSimulation = async () => {
   if (isSimulating.value) return
@@ -157,8 +172,20 @@ const startSimulation = async () => {
   }, 100)
 }
 
-const saveParameters = () => {
-  simulationStore.saveToHistory(form)
+const saveParameters = async () => {
+  if (isSaving.value) return
+  
+  isSaving.value = true
+  
+  try {
+    await simulationStore.saveToHistory(form)
+    showMessage('参数保存成功！可在"工艺对比"中查看', 'success')
+  } catch (error) {
+    console.error('保存失败:', error)
+    showMessage('保存失败，请重试', 'error')
+  } finally {
+    isSaving.value = false
+  }
 }
 
 onMounted(() => {
@@ -239,6 +266,25 @@ onMounted(() => {
   flex-direction: column;
   gap: 10px;
   margin-top: auto;
+}
+
+.save-message {
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.save-message.success {
+  background-color: rgba(76, 175, 80, 0.1);
+  color: #2e7d32;
+  border: 1px solid rgba(76, 175, 80, 0.3);
+}
+
+.save-message.error {
+  background-color: rgba(244, 67, 54, 0.1);
+  color: #c62828;
+  border: 1px solid rgba(244, 67, 54, 0.3);
 }
 
 .btn {
