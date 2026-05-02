@@ -151,22 +151,50 @@ export const useSimulationStore = defineStore('simulation', () => {
     return sum / data.length
   }
 
+  const serializeForStorage = <T>(obj: T): T => {
+    return JSON.parse(JSON.stringify(obj))
+  }
+
+  const serializeTemperatureField = (field: TemperatureField) => {
+    return {
+      width: field.width,
+      height: field.height,
+      data: Array.from(field.data),
+      maxValue: field.maxValue,
+      minValue: field.minValue,
+      timestamp: field.timestamp
+    }
+  }
+
+  const serializeStressField = (field: StressField) => {
+    return {
+      width: field.width,
+      height: field.height,
+      vonMises: Array.from(field.vonMises),
+      principalX: Array.from(field.principalX),
+      principalY: Array.from(field.principalY),
+      maxStress: field.maxStress,
+      minStress: field.minStress,
+      timestamp: field.timestamp
+    }
+  }
+
   const saveToHistory = async (params: ProcessParameters): Promise<void> => {
-    const history: SimulationHistory = {
+    const history = {
       id: crypto.randomUUID(),
       name: `模拟 ${new Date().toLocaleString()}`,
-      createdAt: new Date(),
-      parameters: params,
+      createdAt: new Date().toISOString(),
+      parameters: serializeForStorage(params),
       maxTemperature: maxTemperature.value,
       maxStress: maxStress.value,
       coolingTime: params.coolingTime,
-      temperatureFieldData: temperatureField.value ? { ...temperatureField.value } : undefined,
-      stressFieldData: stressField.value ? { ...stressField.value } : undefined,
-      timeSeriesData: [...timeSeriesData.value]
+      temperatureFieldData: temperatureField.value ? serializeTemperatureField(temperatureField.value) : undefined,
+      stressFieldData: stressField.value ? serializeStressField(stressField.value) : undefined,
+      timeSeriesData: serializeForStorage(timeSeriesData.value)
     }
     
-    await simulationHistoryDB.save(history)
-    histories.value.push(history)
+    await simulationHistoryDB.save(history as unknown as SimulationHistory)
+    histories.value.push(history as unknown as SimulationHistory)
   }
 
   const getAllHistories = async (): Promise<SimulationHistory[]> => {

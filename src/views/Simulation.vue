@@ -102,7 +102,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, toRaw } from 'vue'
 import type { ProcessParameters } from '@/types'
 import TemperatureVisualizer from '@/components/TemperatureVisualizer.vue'
 import { useSimulationStore } from '@/stores/simulation'
@@ -178,7 +178,7 @@ const saveParameters = async () => {
   isSaving.value = true
   
   try {
-    await simulationStore.saveToHistory(form)
+    await simulationStore.saveToHistory(toRaw(form))
     showMessage('参数保存成功！可在"工艺对比"中查看', 'success')
   } catch (error) {
     console.error('保存失败:', error)
